@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>重师空间情绪药房 · 24小时营业</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="device-stage">
+    <main class="h5-shell on-splash" id="appShell">
+
+      <!-- 全局顶部状态栏（首页仅保留右上角小喇叭，其余页面展示电量与图鉴） -->
+      <header class="top-bar" id="topBar">
+        <div class="brand-pill" id="brandPill">
+          <span class="dot"></span>
+          <span>重师空间情绪药房</span>
+        </div>
+        <div class="top-actions">
+          <div class="mini-battery" id="miniBattery" title="当前精神电量">
+            <div class="mini-battery-body">
+              <div class="mini-battery-fill" id="miniBatteryFill" style="width: 24%;"></div>
+            </div>
+            <span class="mini-battery-tip"></span>
+            <span class="mini-battery-text" id="miniBatteryText">24%</span>
+          </div>
+          <button class="icon-btn" id="btnAtlas" title="校园地点图鉴" aria-label="校园地点图鉴">📖</button>
+          <button class="icon-btn btn-speaker" id="btnMute" title="声音开关" aria-label="声音开关">🔊</button>
+        </div>
+      </header>
+
+      <!-- 浏览器拦截自动有声播放时的轻提示胶囊（点击屏幕任意处即自动开启声音并消失） -->
+      <button type="button" class="sound-unlock-pill hidden" id="soundUnlockPill">
+        <span class="sound-wave-dot"></span>
+        <span>轻触开启声音</span>
+      </button>
+
+      <!-- 全局推门入场双扇木门特效层 -->
+      <div class="door-overlay" id="doorOverlay">
+        <div class="door-leaf door-left">
+          <div class="door-frame">
+            <span class="door-vertical-text">重师山水 · 空间疗愈</span>
+          </div>
+        </div>
+        <div class="door-leaf door-right">
+          <div class="door-frame">
+            <span class="door-vertical-text">重师药房 · 情绪问诊</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= 板块 1：动态视频开屏首页（第 6 秒渐显文案与挂号按钮） ================= -->
+      <section class="screen screen-splash active" id="screenSplash">
+        <audio
+          id="bgmOpeningAudio"
+          src="assets/audio/opening.mp3"
+          autoplay
+          loop
+          preload="auto"
+        ></audio>
+        <video
+          id="splashVideo"
+          class="splash-video"
+          src="assets/video/intro.mp4"
+          autoplay
+          playsinline
+          webkit-playsinline="true"
+          x5-playsinline="true"
+          x5-video-player-type="h5"
+          loop
+          preload="auto"
+        ></video>
+        <script>
+          (function () {
+            var bgm = document.getElementById('bgmOpeningAudio');
+            var vid = document.getElementById('splashVideo');
+            function autoPlayAll() {
+              if (bgm) {
+                bgm.volume = 0.24;
+                if (bgm.paused) {
+                  var p = bgm.play();
+                  if (p && p.catch) p.catch(function () {});
+                }
+              }
+              if (vid) {
+                vid.volume = 0.35;
+                if (vid.paused) {
+                  var vp = vid.play();
+                  if (vp && vp.catch) {
+                    vp.catch(function () {
+                      vid.muted = true;
+                      vid.play().catch(function () {});
+                    });
+                  }
+                }
+              }
+            }
+            autoPlayAll();
+            function wxAutoPlay() {
+              if (window.WeixinJSBridge && window.WeixinJSBridge.invoke) {
+                window.WeixinJSBridge.invoke('getNetworkType', {}, autoPlayAll);
+              } else {
+                autoPlayAll();
+              }
+            }
+            if (window.WeixinJSBridge) {
+              wxAutoPlay();
+            } else {
+              document.addEventListener('WeixinJSBridgeReady', wxAutoPlay, false);
+            }
+          })();
+        </script>
+        <div class="splash-vignette" id="splashVignette"></div>
+        <canvas class="firefly-canvas" id="fireflyCanvas"></canvas>
+
+        <div class="splash-content minimal" id="splashContent">
+          <!-- 首页上方：重师空间情绪药房 · 24小时营业 -->
+          <div class="splash-top-brand">
+            <div class="splash-signboard">
+              <span class="splash-sign-title">重师空间情绪药房</span>
+              <span class="splash-open-badge">
+                <i class="live-dot"></i>
+                24小时营业
+              </span>
+            </div>
+          </div>
+
+          <!-- 首页下方：简洁标题、副标题与唯一挂号按钮 -->
+          <div class="splash-bottom-minimal">
+            <div class="splash-hero-copy">
+              <h1>今天，你的心情还好吗？</h1>
+              <p>把校园里的每一处风景，开成你的治愈良药</p>
+            </div>
+
+            <button type="button" class="btn-primary btn-enter" id="btnEnter">
+              <span>挂号 开启我的情绪问诊</span>
+              <span class="arrow">→</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 板块 1.5：药房大厅（叫号老虎机 + 昵称 + 科室 + 滑动撕挂号单） ================= -->
+      <section class="screen screen-lobby campus-photo-bg" id="screenLobby">
+        <div class="campus-bg-scrim"></div>
+        <div class="screen-inner lobby-inner">
+          <!-- 药房大厅标题 + IP 导诊员 -->
+          <div class="lobby-hero-row">
+            <div class="lobby-heading">
+              <span class="step-tag">药房大厅 · 情绪挂号处</span>
+              <h2>欢迎光临情绪药房</h2>
+              <p class="step-hint">领取今日专属号牌，选择科室后向右滑撕出挂号单</p>
+            </div>
+            <div class="ip-mascot-wrap lobby-ip">
+              <img src="assets/ip/ip_front.png" alt="重师情绪药房IP形象" class="ip-img float-soft" />
+            </div>
+          </div>
+
+          <!-- 复古电子叫号屏（四位老虎机滚动号码） -->
+          <div class="calling-board">
+            <div class="calling-board-top">
+              <span class="calling-dot"></span>
+              <span>重师空间情绪药房 · 智能叫号屏</span>
+              <span class="calling-live">LIVE</span>
+            </div>
+            <div class="calling-sentence">
+              <span>您是今日第</span>
+              <div class="slot-machine" id="slotMachine" aria-live="polite">
+                <div class="slot-window"><div class="slot-reel" id="slotReel0"></div></div>
+                <div class="slot-window"><div class="slot-reel" id="slotReel1"></div></div>
+                <div class="slot-window"><div class="slot-reel" id="slotReel2"></div></div>
+                <div class="slot-window"><div class="slot-reel" id="slotReel3"></div></div>
+              </div>
+              <span>位挂号的重师人</span>
+            </div>
+          </div>
+
+          <!-- 挂号表单卡片（昵称 + 本科生/研究生科室） -->
+          <div class="lobby-card">
+            <div class="lobby-field">
+              <label for="inputNickname" class="field-label">🏷️ 挂号昵称（默认自动生成，可修改）</label>
+              <input
+                type="text"
+                id="inputNickname"
+                class="lobby-input"
+                maxlength="14"
+                placeholder="正在生成重师er编号…"
+              />
+            </div>
+
+            <div class="lobby-field">
+              <div class="field-label">🏥 请选择就诊科室</div>
+              <div class="dept-grid" id="deptSwitch">
+                <button type="button" class="dept-card" data-role="undergrad">
+                  <span class="dept-icon">🎓</span>
+                  <strong class="dept-name">本科生科室</strong>
+                  <span class="dept-tags">期末周 · 实习 · 社交 · 想家</span>
+                </button>
+                <button type="button" class="dept-card" data-role="postgrad">
+                  <span class="dept-icon">🔬</span>
+                  <strong class="dept-name">研究生科室</strong>
+                  <span class="dept-tags">科研 · 论文 · 组会 · 考公择业</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 向右滑动撕出挂号单交互条 -->
+            <div class="tear-section">
+              <div class="tear-perf-line">
+                <span></span>
+              </div>
+              <div class="tear-track locked" id="tearTrack">
+                <div class="tear-fill" id="tearFill"></div>
+                <span class="tear-hint" id="tearHint">请先选择上方就诊科室</span>
+                <div class="tear-handle" id="tearHandle" role="slider" aria-label="向右滑动撕出挂号单">
+                  <span>✂️</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 撕出的小票形式挂号单弹层 -->
+        <div class="reg-ticket-overlay" id="regTicketOverlay">
+          <div class="reg-ticket-wrap">
+            <div class="reg-ticket" id="regTicketCard">
+              <!-- 上方真实撕纸锯齿毛边质感 SVG -->
+              <svg class="torn-paper-top" viewBox="0 0 320 22" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0,22 L0,11 L8,16 L17,6 L27,15 L37,8 L48,17 L59,5 L70,15 L82,9 L93,16 L104,6 L115,15 L126,8 L138,16 L149,5 L161,15 L173,7 L185,16 L196,6 L208,15 L220,8 L231,17 L243,5 L254,15 L266,8 L277,16 L289,6 L300,15 L311,9 L320,14 L320,22 Z" fill="#fbf6ec"/>
+              </svg>
+
+              <div class="reg-ticket-body">
+                <div class="reg-ticket-title">重师空间情绪药房</div>
+                <div class="reg-ticket-sub">重庆师范大学大学城校区 · 挂号凭证</div>
+                <div class="reg-ticket-divider"></div>
+
+                <div class="reg-ticket-no-box">
+                  <span class="reg-no-label">挂号号码</span>
+                  <strong class="reg-no-val" id="regTicketNo">NO. 2048</strong>
+                </div>
+
+                <div class="reg-ticket-rows">
+                  <div class="reg-row">
+                    <span>挂号昵称</span>
+                    <strong id="regTicketNick">重师er2048</strong>
+                  </div>
+                  <div class="reg-row">
+                    <span>就诊科室</span>
+                    <strong id="regTicketDept">本科生科室</strong>
+                  </div>
+                  <div class="reg-row">
+                    <span>当日日期</span>
+                    <strong id="regTicketDate">2026年12月13日</strong>
+                  </div>
+                </div>
+
+                <div class="reg-stamp">已挂号<br />请入诊室</div>
+
+                <div class="reg-barcode" aria-hidden="true"></div>
+                <p class="reg-auto-tip">挂号单已撕出，即将自动进入诊室…</p>
+                <button type="button" class="reg-enter-now" id="btnEnterClinicNow">立即进入诊室 →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 板块 2：诊室（本科生 / 研究生差异化 6 大正负情绪） ================= -->
+      <section class="screen screen-emotion campus-photo-bg" id="screenEmotion">
+        <div class="campus-bg-scrim"></div>
+        <div class="screen-inner">
+          <div class="clinic-header-row">
+            <div class="step-indicator">
+              <span class="step-tag" id="emotionStepTag">本科生科室 · 望诊选科</span>
+              <h2>此刻在重师，你的心情是？</h2>
+              <p class="step-hint">正负情绪皆可入药，点击选择 1–2 个情绪胶囊</p>
+            </div>
+            <div class="ip-mascot-wrap clinic-ip">
+              <img src="assets/ip/ip_front.png" alt="重师情绪药房IP形象" class="ip-img float-soft" />
+            </div>
+          </div>
+
+          <div class="emotion-group">
+            <div class="group-label" id="negGroupLabel">🌙 急需充电 · 压力与低谷</div>
+            <div class="emotion-grid" id="negativeGrid"></div>
+          </div>
+
+          <div class="emotion-group">
+            <div class="group-label" id="posGroupLabel">☀️ 快乐保鲜 · 松弛与晴朗</div>
+            <div class="emotion-grid" id="positiveGrid"></div>
+          </div>
+
+          <div class="bottom-nav">
+            <button class="btn-ghost" id="btnBackLobby">← 返回大厅</button>
+            <button class="btn-primary" id="btnToPulse" disabled>下一步 · 数智把脉 →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 板块 3：“望闻问切”互动滑块调节 ================= -->
+      <section class="screen screen-pulse campus-photo-bg" id="screenPulse">
+        <div class="campus-bg-scrim"></div>
+        <div class="screen-inner">
+          <div class="clinic-header-row">
+            <div class="step-indicator">
+              <span class="step-tag">STEP 02 / 03 · 切脉量化</span>
+              <h2>滑动调节此刻的状态指标</h2>
+              <p class="step-hint">系统将结合你的<strong id="roleHintInline">本科生科室</strong>身份与身心指标辨证开方</p>
+            </div>
+            <div class="ip-mascot-wrap clinic-ip">
+              <img src="assets/ip/ip_front.png" alt="重师情绪药房IP形象" class="ip-img float-soft" />
+            </div>
+          </div>
+
+          <div class="pulse-monitor">
+            <div class="monitor-header">
+              <span class="monitor-title">AI 情绪脉搏实时监测</span>
+              <span class="monitor-emotion" id="selectedEmotionBadge">期末周崩溃</span>
+            </div>
+            <canvas id="pulseWaveCanvas" width="600" height="120"></canvas>
+            <div class="monitor-stats">
+              <span>压力：<strong id="statPressure">88%</strong></span>
+              <span>电量：<strong id="statBattery">18%</strong></span>
+              <span>社交：<strong id="statSocial">26%</strong></span>
+            </div>
+          </div>
+
+          <div class="sliders-card">
+            <div class="slider-item">
+              <div class="slider-top">
+                <label for="sliderPressure" id="labelPressure">🔥 课程 / 备考 / 实习压力值</label>
+                <span class="slider-val" id="valPressure">88%</span>
+              </div>
+              <input type="range" id="sliderPressure" min="0" max="100" value="88" />
+              <div class="slider-labels"><span>轻松如风</span><span>马上爆炸</span></div>
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-top">
+                <label for="sliderBattery">🔋 精神电量剩余值</label>
+                <span class="slider-val" id="valBattery">18%</span>
+              </div>
+              <input type="range" id="sliderBattery" min="5" max="100" value="18" />
+              <div class="slider-labels"><span>濒临关机</span><span>满血活力</span></div>
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-top">
+                <label for="sliderSocial">🫧 今日社交渴望度</label>
+                <span class="slider-val" id="valSocial">26%</span>
+              </div>
+              <input type="range" id="sliderSocial" min="0" max="100" value="26" />
+              <div class="slider-labels"><span>独自充电</span><span>约搭子热闹</span></div>
+            </div>
+          </div>
+
+          <div class="bottom-nav">
+            <button class="btn-ghost" id="btnBackEmotion">← 重选情绪</button>
+            <button class="btn-primary btn-glow" id="btnBrew">✨ 辨证开方</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 过渡层：百子柜抓药特效（IP 背面抓药视角） ================= -->
+      <div class="brewing-overlay" id="brewingOverlay">
+        <div class="cabinet-grid">
+          <div class="drawer" id="drawer1"><span>三春湖</span></div>
+          <div class="drawer" id="drawer2"><span>图书馆</span></div>
+          <div class="drawer" id="drawer3"><span>泛月桥</span></div>
+          <div class="drawer" id="drawer4"><span>银杏大道</span></div>
+          <div class="drawer" id="drawer5"><span>弘德楼</span></div>
+          <div class="drawer" id="drawer6"><span>博望亭</span></div>
+        </div>
+        <div class="brewing-ip-stage">
+          <img src="assets/ip/ip_back.png" alt="重师IP抓药背面" class="brewing-ip-back" />
+        </div>
+        <div class="mortar-glow">
+          <p class="brewing-text" id="brewingText">小重正在百子柜为你配伍重师专属情绪药材…</p>
+        </div>
+      </div>
+
+      <!-- ================= 墨迹晕染 / 渐变溶解转场幕布 ================= -->
+      <div class="ink-transition-layer" id="inkTransitionLayer">
+        <div class="ink-blob"></div>
+      </div>
+
+      <!-- ================= 板块 4：《重师校园空间情绪处方单》结果页 ================= -->
+      <section class="screen screen-result" id="screenResult">
+        <div class="screen-inner">
+
+          <!-- 5 秒自动转场至重师实景倒计时条 -->
+          <div class="auto-jump-bar" id="autoJumpBar">
+            <div class="auto-jump-info">
+              <span class="auto-dot"></span>
+              <span id="autoJumpText">5 秒后带你走入重师实景 · 三春湖</span>
+            </div>
+            <div class="auto-jump-controls">
+              <button type="button" class="mini-link-btn" id="btnGoRealNow">立即前往</button>
+              <button type="button" class="mini-link-btn muted" id="btnCancelAutoJump">留在此页</button>
+            </div>
+            <div class="auto-jump-progress"><div class="auto-jump-fill" id="autoJumpFill"></div></div>
+          </div>
+
+          <!-- 复古手绘装饰边框 + 实景图呈现的处方单主卡 -->
+          <article class="rx-ticket" id="rxTicket">
+            <div class="ticket-zig top"></div>
+
+            <div class="rx-header">
+              <div>
+                <p class="rx-org">重庆师范大学大学城校区 · 情绪处方单</p>
+                <h2 class="rx-title">重师空间情绪药房</h2>
+              </div>
+              <div class="rx-header-right">
+                <img src="assets/ip/ip_front.png" alt="IP印章伴随" class="rx-ip-mini" />
+                <div class="rx-stamp">重师<br />治愈印</div>
+              </div>
+            </div>
+
+            <div class="rx-meta">
+              <span>就诊人：<strong id="rxNickname">重师er2048</strong></span>
+              <span class="role-chip" id="rxRole">本科生专方</span>
+              <span><code id="rxCode">CQNU-UG-1213-2048</code></span>
+            </div>
+
+            <div class="rx-diagnosis">
+              <span class="diag-label">辨证结果：</span>
+              <span class="diag-val" id="rxSyndrome">早八期末心火旺 · 考周紧绷证</span>
+            </div>
+
+            <!-- 主药卡片 -->
+            <div class="herb-box main-herb" id="mainHerbCard">
+              <div class="herb-head">
+                <span class="herb-badge primary">主药 · 核心疗愈</span>
+                <span class="herb-dosage" id="mainStayTime">建议停留 20 分钟</span>
+              </div>
+              <div class="herb-visual-box" id="mainPhotoBox"></div>
+              <div class="herb-info-block">
+                <div class="herb-place-line">📍 <strong id="mainPlaceName">三春湖</strong></div>
+                <h3 id="mainHerbName">三春湖傍晚晚风</h3>
+                <p class="herb-effect" id="mainHealing"></p>
+                <button type="button" class="btn-detail-large" id="btnOpenMainDetail">
+                  <span>🔍 查看「主药」实景与药材详情</span>
+                  <span>→</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 辅药卡片 -->
+            <div class="herb-box sub-herb" id="subHerbCard">
+              <div class="herb-head">
+                <span class="herb-badge secondary">辅药 · 配套空间</span>
+                <span class="herb-dosage" id="subStayTime">建议停留 30 分钟</span>
+              </div>
+              <div class="herb-row-compact">
+                <div class="herb-thumb-box" id="subPhotoBox"></div>
+                <div class="herb-info-compact">
+                  <div class="herb-place-mini">📍 <span id="subPlaceName">图书馆</span></div>
+                  <h3 id="subHerbName">图书馆靠窗静心席</h3>
+                  <button type="button" class="btn-detail-sub" id="btnOpenSubDetail">查看药材详情 →</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 药引（含随机定位校园实景小图）与分身份医嘱 -->
+            <div class="rx-extra">
+              <div class="extra-row primer-with-photo">
+                <div class="primer-text-col">
+                  <span class="extra-tag">药引</span>
+                  <p id="rxPrimer"></p>
+                </div>
+                <button type="button" class="primer-spot-card" id="btnPrimerSpot" title="查看药引随机定位景点">
+                  <img id="rxPrimerImg" src="" alt="药引随机实景" />
+                  <span class="primer-spot-badge" id="rxPrimerSpotName">📍 随机定位</span>
+                </button>
+              </div>
+              <div class="extra-row">
+                <span class="extra-tag warn">医嘱</span>
+                <p id="rxAdvice"></p>
+              </div>
+            </div>
+
+            <div class="rx-footer-note">
+              <span>重师空间情绪药房 · 24小时营业</span>
+              <span id="rxDate">2026.12.13</span>
+            </div>
+
+            <div class="ticket-zig bottom"></div>
+          </article>
+
+          <!-- 底部操作栏：相机保存 JPG + 换方/重测 -->
+          <div class="result-bottom-bar">
+            <button class="btn-ghost" id="btnReroll">🎲 换一剂配方</button>
+            <button class="btn-camera-emoji" id="btnPrintTicket" title="保存 JPG 处方图片" aria-label="保存 JPG 处方图片">📷</button>
+            <button class="btn-ghost" id="btnRestart">🔄 重新把脉</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 板块 4.5：真实校园场景转场页（支持多图连续轮播 + IP 背面伴行） ================= -->
+      <section class="screen screen-real-scene" id="screenRealScene">
+        <div class="real-scene-stage">
+          <div class="real-scene-backdrop" id="realSceneBackdrop"></div>
+          <div class="real-scene-gradient"></div>
+
+          <!-- IP 背面立绘：仿佛与你并肩走向校园实景 -->
+          <div class="real-scene-ip-wrap" aria-hidden="true">
+            <img src="assets/ip/ip_back.png" alt="重师IP走入校园实景" class="real-scene-ip-back" />
+          </div>
+
+          <div class="real-scene-overlay">
+            <div class="real-scene-top-row">
+              <div class="real-scene-top-tag">
+                <span>📍 重庆师范大学大学城校区 · 实景直达</span>
+              </div>
+              <div class="slideshow-counter hidden" id="realSceneCounter">1 / 3</div>
+            </div>
+
+            <div class="real-scene-bottom-group">
+              <div class="slideshow-dots hidden" id="realSceneDots"></div>
+
+              <div class="real-scene-card">
+                <div class="real-scene-category" id="realSceneCategory">自然湖景</div>
+                <h2 class="real-scene-title" id="realScenePlaceName">三春湖</h2>
+                <p class="real-scene-intro" id="realSceneIntro"></p>
+                <blockquote class="real-scene-quote" id="realSceneQuote"></blockquote>
+
+                <div class="real-scene-actions">
+                  <button type="button" class="btn-primary" id="btnSceneViewHerb">立即查看药材 →</button>
+                  <button type="button" class="btn-ghost" id="btnSceneSkip">跳过</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 板块 5：独立实景药材详情页（支持多图轮播切换 + 真实环境音） ================= -->
+      <section class="screen screen-detail" id="screenDetail">
+        <div class="screen-inner detail-page-inner">
+          <div class="detail-top-nav">
+            <button type="button" class="btn-back-rx" id="btnDetailBackRx">← 返回处方单</button>
+            <span class="detail-role-pill" id="detailHerbRoleBadge">主药详情</span>
+          </div>
+
+          <!-- 手绘装饰边框包裹的真实校园实景大图（支持多图切换） -->
+          <div class="detail-photo-frame">
+            <span class="handdrawn-corner tl"></span>
+            <span class="handdrawn-corner tr"></span>
+            <span class="handdrawn-corner bl"></span>
+            <span class="handdrawn-corner br"></span>
+            <div class="detail-photo-stage" id="detailPhotoStage"></div>
+            <div class="detail-gallery-dots hidden" id="detailGalleryDots"></div>
+            <span class="handdrawn-ribbon" id="detailCategoryTag">自然湖景</span>
+          </div>
+
+          <!-- 地点名称与核心疗愈信息 -->
+          <div class="detail-body-card">
+            <div class="detail-title-row">
+              <div>
+                <p class="detail-place-sub">📍 重庆师范大学大学城校区 · <strong id="detailPlaceName">三春湖</strong></p>
+                <h2 id="detailHerbName">三春湖傍晚晚风</h2>
+              </div>
+              <span class="stay-pill" id="detailStayTime">建议停留 20 分钟</span>
+            </div>
+
+            <div class="detail-info-section">
+              <div class="info-label">🌿 情绪疗愈意义</div>
+              <p id="detailHealingMeaning"></p>
+            </div>
+
+            <div class="detail-info-section action-highlight">
+              <div class="info-label">🧭 推荐完成的具体行动</div>
+              <p id="detailActionTask"></p>
+            </div>
+
+            <!-- 独立场景环境音播放控件 -->
+            <div class="detail-audio-panel">
+              <div class="audio-head-row">
+                <span class="audio-title">🎧 场景环境音：<strong id="detailSoundLabel">三春湖 · 真实湖水轻拍与稀疏鸟鸣</strong></span>
+                <button type="button" class="audio-mute-btn" id="btnDetailSceneMute" title="静音/取消静音">🔊</button>
+              </div>
+              <div class="audio-controls-row">
+                <button type="button" class="play-toggle" id="btnToggleSceneSound" aria-label="播放或暂停环境音">▶</button>
+                <div class="volume-wrap">
+                  <span class="vol-label">音量</span>
+                  <input type="range" id="detailVolumeSlider" min="0" max="100" value="42" />
+                  <span class="vol-val" id="detailVolumeVal">42%</span>
+                </div>
+              </div>
+            </div>
+
+            <button type="button" class="btn-primary btn-detail-return" id="btnDetailBackBottom">← 返回情绪处方单</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 拍照闪光 + JPG 预览确认弹窗 ================= -->
+      <div class="camera-flash" id="cameraFlash"></div>
+      <div class="modal-backdrop" id="printModal">
+        <div class="printer-wrap">
+          <div class="paper-chute">
+            <div class="printed-sheet" id="printedSheet">
+              <img id="posterPreviewImg" src="" alt="重师空间情绪药房 JPG 长图" />
+            </div>
+          </div>
+          <div class="print-actions">
+            <button class="btn-primary btn-save" id="btnSavePoster">⬇️ 保存 JPG 图片</button>
+            <button class="btn-ghost btn-light" id="btnClosePrint">返回</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= 彩蛋收尾：保存后电量从红变绿 100% 满格充能 + IP 欢呼 ================= -->
+      <div class="recharge-overlay" id="rechargeOverlay">
+        <canvas class="sparkle-canvas" id="sparkleCanvas"></canvas>
+        <div class="recharge-card">
+          <p class="recharge-badge">处方已保存 · 能量回充中</p>
+          <div class="recharge-ip-wrap">
+            <img src="assets/ip/ip_front.png" alt="满血复活重师IP" class="recharge-ip-img" id="rechargeIpImg" />
+          </div>
+          <div class="big-battery" id="bigBattery">
+            <div class="big-battery-body">
+              <div class="big-battery-fill" id="bigBatteryFill"></div>
+              <div class="big-battery-bolt">⚡</div>
+            </div>
+            <div class="big-battery-cap"></div>
+          </div>
+          <div class="recharge-percent" id="rechargePercent">20%</div>
+          <h3 class="recharge-title" id="rechargeTitle">正在接收来自三春湖的治愈能量…</h3>
+          <p class="recharge-sub" id="rechargeSub">重师的每一处真实风景，都在悄悄为你充电。</p>
+          <div class="recharge-btns" id="rechargeBtns">
+            <button class="btn-primary" id="btnFinishRecharge">✨ 满血回归校园</button>
+            <button class="btn-ghost btn-light" id="btnOpenAtlasFromEnd">📖 浏览全部 17 处校园地点</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= 全部 17 处重师校园地点图鉴抽屉 ================= -->
+      <div class="modal-backdrop" id="atlasModal">
+        <div class="atlas-sheet">
+          <div class="atlas-header">
+            <div>
+              <h3>重师大学城 · 真实校园地点库</h3>
+              <p>已收录 17 处校园真实实景地标与校园猫咪（点击查看详情与环境音）</p>
+            </div>
+            <button class="modal-close static" id="btnCloseAtlas">✕</button>
+          </div>
+          <div class="atlas-grid" id="atlasGrid"></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- 隐藏的高清热敏药方画布（输出 JPG） -->
+  <canvas id="posterCanvas" width="750" height="1420" style="display:none;"></canvas>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
